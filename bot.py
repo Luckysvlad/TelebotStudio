@@ -114,8 +114,12 @@ async def enter_block(bot: Bot, ctx: FSMContext, user_id: int, block_id: str):
 
     if b.get("kind") == "bot_message":
         text = b.get("text") or ZWS
-        for k,v in sess["vars"].items():
-            text = text.replace("+k+", str(v))
+        for k, v in sess["vars"].items():
+            # Replace variable placeholders like ``{{name}}`` in the message
+            # text with the values stored in the user session.  The previous
+            # implementation used ``+k+`` which never matched the template
+            # placeholders and left variables unsubstituted.
+            text = text.replace("{{" + k + "}}", str(v))
         await bot.send_message(user_id, text, reply_markup=build_reply_kb(block_id) or build_inline_kb(block_id))
         if b.get("auto_next") and not expect_input_kind(b) and not (reply_children_of(block_id) or inline_children_of(block_id) or webapp_children_of(block_id)):
             nx = b.get("next_id")
